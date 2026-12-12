@@ -13,8 +13,9 @@ load_dotenv()
 OPENSEARCH_HOST = os.getenv("OPENSEARCH_HOST", "http://localhost:9200")
 INDEX_NAME = os.getenv("OPENSEARCH_INDEX", "arxiv_papers")
 MODEL_NAME = os.getenv("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5")
+BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
-app = FastAPI(title="OpenSearch Single-Node RAG")
+app = FastAPI(title="OpenSearch Single-Node Hybrid Search")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -34,14 +35,25 @@ class SearchRequest(BaseModel):
 
 
 @app.post("/api/search")
+@app.post("/search")  # Alias so index.html works whether calling /search or /api/search
 def search(req: SearchRequest):
-    q_vec = embedder.encode([req.query], normalize_embeddings=True)[0].tolist()
+    query_for_embed = (
+        f"{BGE_QUERY_PREFIX}{req.query}" if "bge-" in MODEL_NAME.lower() else req.query
+    )
+    q_vec = embedder.encode([query_for_embed], normalize_embeddings=True)[0].tolist()
+
+    lexical_clause = {
+        "multi_match": {
+            "query": req.query,
+            "fields": ["paper_title^2.5", "section^1.5", "text"],
+        }
+    }
 
     if req.mode == "keyword":
         body = {
             "size": req.top_k,
             "_source": {"excludes": ["embedding"]},
-            "query": {"match": {"text": {"query": req.query}}},
+            "query": lexical_clause,
         }
         res = os_client.search(index=INDEX_NAME, body=body)
     elif req.mode == "neural":
@@ -58,7 +70,7 @@ def search(req: SearchRequest):
             "query": {
                 "hybrid": {
                     "queries": [
-                        {"match": {"text": {"query": req.query}}},
+                        lexical_clause,
                         {"knn": {"embedding": {"vector": q_vec, "k": req.top_k}}},
                     ]
                 }
@@ -70,15 +82,27 @@ def search(req: SearchRequest):
             params={"search_pipeline": "hybrid-pipeline"},
         )
 
-    hits = [
-        {
-            "score": h["_score"],
-            "source_file": h["_source"]["source_file"],
-            "page": h["_source"]["page"],
-            "text": h["_source"]["text"],
-        }
-        for h in res["hits"]["hits"]
-    ]
+    hits = []
+    for h in res["hits"]["hits"]:
+        src = h["_source"]
+        source_file = src.get("source_file", "Unknown.pdf")
+        paper_title = src.get("paper_title") or source_file
+        section = src.get("section", "")
+        page = src.get("page", "?")
+
+        hits.append(
+            {
+                "score": h["_score"],
+                "source": paper_title,  # Used by index.html as the main card heading
+                "paper_title": paper_title,
+                "source_file": source_file,
+                "section": section,
+                "topic_tag": src.get("topic_tag", ""),
+                "page": f"{source_file} • {section} • Page {page}" if section else f"{source_file} • Page {page}",
+                "text": src.get("text", ""),
+            }
+        )
+
     return {"mode": req.mode, "results": hits}
 
 

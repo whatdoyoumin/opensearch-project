@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenSearch Hybrid Semantic Search</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --badge-hybrid: #10b981;
+      --badge-neural: #8b5cf6;
+      --badge-keyword: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 0.25rem;
+    }
+
+    .search-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      padding: 0 1.4rem;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .mode-group {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .mode-btn {
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.85rem;
+      border-radius: 6px;
+      font-weight: 500;
+      font-size: 0.85rem;
+    }
+
+    .mode-btn.active {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .topk-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.35rem 0.6rem;
+      font-size: 0.85rem;
+    }
+
+    .meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+      min-height: 1.4rem;
+    }
+
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      transition: border-color 0.15s ease;
+    }
+
+    .card:hover {
+      border-color: #475569;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .doc-title {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+
+    .doc-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .score-pill {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: nowrap;
+    }
+
+    .snippet {
+      font-size: 0.93rem;
+      color: #e2e8f0;
+      white-space: pre-wrap;
+    }
+
+    .empty-state, .error-state {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .error-state {
+      border-color: #ef4444;
+      color: #fca5a5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>OpenSearch Hybrid Semantic Search</h1>
+      <p>BM25 Lexical + k-NN Vector Retrieval over Local PDF Corpus</p>
+    </header>
+
+    <div class="search-panel">
+      <form id="searchForm" class="search-row">
+        <input
+          type="text"
+          id="queryInput"
+          placeholder="Ask or search (e.g., context window degradation, agent harness loops)..."
+          required
+          autocomplete="off"
+        />
+        <button type="submit" id="searchBtn">Search</button>
+      </form>
+
+      <div class="controls">
+        <div class="mode-group" role="group" aria-label="Search Mode">
+          <button type="button" class="mode-btn active" data-mode="hybrid">Hybrid (BM25 + k-NN)</button>
+          <button type="button" class="mode-btn" data-mode="neural">Neural (k-NN)</button>
+          <button type="button" class="mode-btn" data-mode="keyword">Keyword (BM25)</button>
+        </div>
+
+        <div class="topk-group">
+          <label for="topK">Top K:</label>
+          <select id="topK">
+            <option value="3">3</option>
+            <option value="5" selected>5</option>
+            <option value="10">10</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-bar" id="metaBar"></div>
+    <div class="results" id="resultsContainer">
+      <div class="empty-state">Enter a query above to test lexical, semantic, and hybrid retrieval.</div>
+    </div>
+  </div>
+
+  <script>
+    const searchForm = document.getElementById("searchForm");
+    const queryInput = document.getElementById("queryInput");
+    const searchBtn = document.getElementById("searchBtn");
+    const topKSelect = document.getElementById("topK");
+    const metaBar = document.getElementById("metaBar");
+    const resultsContainer = document.getElementById("resultsContainer");
+    const modeButtons = document.querySelectorAll(".mode-btn");
+
+    let selectedMode = "hybrid";
+
+    modeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        modeButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedMode = btn.dataset.mode;
+        if (queryInput.value.trim()) {
+          runSearch();
+        }
+      });
+    });
+
+    searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runSearch();
+    });
+
+    async function runSearch() {
+      const query = queryInput.value.trim();
+      const topK = parseInt(topKSelect.value, 10);
+      if (!query) return;
+
+      searchBtn.disabled = true;
+      searchBtn.textContent = "Searching...";
+      metaBar.textContent = "";
+
+      const startTime = performance.now();
+
+      try {
+        const response = await fetch("/api/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: query,
+            mode: selectedMode,
+            top_k: topK
+          })
+        });
+
+        if (!response.ok) {
+          const errText = await response.text();
+          throw new Error(`HTTP ${response.status}: ${errText}`);
+        }
+
+        const data = await response.json();
+        const elapsedMs = Math.round(performance.now() - startTime);
+        const hits = data.results || data.hits || [];
+
+        metaBar.innerHTML = `
+          <span>Mode: <strong>${selectedMode.toUpperCase()}</strong> • ${hits.length} result(s)</span>
+          <span>Round-trip: ${elapsedMs} ms</span>
+        `;
+
+        renderResults(hits);
+      } catch (err) {
+        resultsContainer.innerHTML = `
+          <div class="error-state">
+            <strong>Search Request Failed</strong><br />
+            ${escapeHtml(err.message)}<br /><br />
+            <small>Verify FastAPI is running and exposes <code>POST /api/search</code> accepting <code>{ query, mode, top_k }</code>.</small>
+          </div>
+        `;
+      } finally {
+        searchBtn.disabled = false;
+        searchBtn.textContent = "Search";
+      }
+    }
+
+    function renderResults(hits) {
+      if (!hits.length) {
+        resultsContainer.innerHTML = `<div class="empty-state">No matching chunks found. Try switching to Hybrid or Keyword mode.</div>`;
+        return;
+      }
+
+      resultsContainer.innerHTML = hits
+        .map((hit, idx) => {
+          const title = hit.paper_title || hit.source || hit.source_file || "Document";
+          const subParts = [];
+          if (hit.source_file) subParts.push(hit.source_file);
+          if (hit.section) subParts.push(hit.section);
+          if (hit.page !== undefined) {
+            subParts.push(typeof hit.page === "number" ? `Page ${hit.page}` : String(hit.page));
+          } else {
+            subParts.push(`Chunk #${idx + 1}`);
+          }
+          const subtitle = subParts.join(" • ");
+          const score = typeof hit.score === "number" ? hit.score.toFixed(4) : "N/A";
+          const text = hit.text || hit.content || hit.chunk || "";
+
+          return `
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <div class="doc-title">${escapeHtml(title)}</div>
+                  <div class="doc-sub">${escapeHtml(subtitle)}</div>
+                </div>
+                <span class="score-pill">Score: ${score}</span>
+              </div>
+              <div class="snippet">${escapeHtml(text)}</div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>

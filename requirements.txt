@@ -18,4 +18,6 @@ pypdf>=5.1.0
 # numpy>=1.26.4,<2.0.0
 
 # Optional: Reranking / Local Sentence Transformers (if not using Ollama for embeddings)
-# sentence-transformers>=3.2.1
+sentence-transformers>=3.2.1
+
+opensearch-py=3.2.0
