@@ -1,0 +1,21 @@
+# Web API & Server
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.9.0
+python-dotenv>=1.0.1
+
+# OpenSearch Client
+opensearch-py>=2.7.1
+
+# PDF Parsing & Cleaning
+pymupdf>=1.24.13
+pypdf>=5.1.0
+
+# # Local Embeddings & Ollama / HTTP Clients
+# ollama>=0.3.3
+# httpx>=0.27.2
+# requests>=2.32.3
+# numpy>=1.26.4,<2.0.0
+
+# Optional: Reranking / Local Sentence Transformers (if not using Ollama for embeddings)
+# sentence-transformers>=3.2.1
